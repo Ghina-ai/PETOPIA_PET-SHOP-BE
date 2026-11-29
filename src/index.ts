@@ -7,6 +7,7 @@ import karyawanRoutes from "./routes/karyawan/karyawan.routes";
 import groomingRoutes from "./routes/grooming/grooming.routes";
 import petsRoutes from "./routes/pets/pets.routes";
 import bookingRoutes from "./routes/booking/booking.routes";
+import paymentRoutes from "./routes/payment/payment.routes";
 
 const app = express();
 const PORT = 5000;
@@ -20,6 +21,7 @@ app.use("/api/v1/karyawan", karyawanRoutes);
 app.use("/api/v1/grooming", groomingRoutes);
 app.use("/api/v1/pets", petsRoutes);
 app.use("/api/v1/booking", bookingRoutes);
+app.use("/api/v1/payment", paymentRoutes);
 
 app.get("/", (req, res) => {
   res.send("Hello World");

@@ -133,8 +133,10 @@ export const bookingTransactionsTable = pgTable("booking_transactions", {
   paymentMethod: varchar("payment_method", { length: 50 }),
   transactionId: varchar("transaction_id", { length: 255 }).unique(),
   paymentUrl: text("payment_url"),
+  snapToken: text("snap_token"),
   paymentStatus: paymentStatusEnum("payment_status").notNull().default("pending"),
   paidAt: timestamp("paid_at"),
+  orderId: varchar("order_id", { length: 255 }).unique(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()),
 });
