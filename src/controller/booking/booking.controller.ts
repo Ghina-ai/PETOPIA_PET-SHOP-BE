@@ -8,9 +8,9 @@ class BookingGrooming {
   createBooking = async (req: Request, res: Response) => {
     try {
       const userId = (req as any).user.id;
-      const { petId, layanan, bookingDate, pickup, address, notes } = req.body;
+      const { petId, layanan, bookingDate, notes } = req.body;
 
-      if (!petId || !layanan || !bookingDate || !pickup) {
+      if (!petId || !layanan || !bookingDate ) {
         return res.status(400).json({
           success: false,
           message: "Data booking belum lengkap",
@@ -51,20 +51,6 @@ class BookingGrooming {
         return res.status(400).json({
           success: false,
           message: "Tanggal booking harus valid dan di masa mendatang",
-        });
-      }
-
-      if (!["antar_sendiri", "jemput_pet"].includes(pickup)) {
-        return res.status(400).json({
-          success: false,
-          message: "Metode penjemputan tidak valid",
-        });
-      }
-
-      if (pickup === "jemput_pet" && !address) {
-        return res.status(400).json({
-          success: false,
-          message: "Alamat penjemputan wajib diisi",
         });
       }
 

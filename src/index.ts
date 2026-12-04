@@ -9,6 +9,8 @@ import petsRoutes from "./routes/pets/pets.routes";
 import bookingRoutes from "./routes/booking/booking.routes";
 import paymentRoutes from "./routes/payment/payment.routes";
 import categoryRoutes from "./routes/category/category.routes";
+import usersRoutes from "./routes/users/users.routes";
+
 const app = express();
 const PORT = 5000;
 
@@ -16,6 +18,7 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/products", productRouter);
 app.use("/api/v1/karyawan", karyawanRoutes);
 app.use("/api/v1/grooming", groomingRoutes);

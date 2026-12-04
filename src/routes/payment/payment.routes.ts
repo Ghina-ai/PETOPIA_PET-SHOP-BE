@@ -19,4 +19,6 @@ router.post("/:bookingId/pelunasan", authenticate, paymentController.createPayme
 // MELIHAT RIWAYAT PEMBAYARAN
 router.get("/:bookingId", authenticate, paymentController.viewPayment);
 
+router.post("/:bookingId/full", authenticate, paymentController.createPaymentFull);
+
 export default router;

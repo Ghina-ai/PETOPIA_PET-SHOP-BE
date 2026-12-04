@@ -41,9 +41,9 @@ class PaymentController {
         });
       }
 
-      if (booking.status !== "confirmed") {
+      if (!["pending", "confirmed"].includes(booking.status)) {
         return res.status(400).json({
-          message: "Booking harus dikonfirmasi admin terlebih dahulu",
+          message: "Booking tidak dapat melakukan pembayaran",
         });
       }
 
@@ -64,23 +64,16 @@ class PaymentController {
         });
       }
 
-      // Gunakan transaksi pending yang masih tersedia
-      const pending = transactions.find(
+     const pendingFull = transactions.some(
         (item) =>
-          item.paymentStage === "dp" &&
+          item.paymentStage === "full" &&
           item.paymentStatus === "pending" &&
           item.snapToken
       );
 
-      if (pending) {
-        return res.status(200).json({
-          message: "Transaksi DP masih tersedia",
-          data: {
-            orderId: pending.orderId,
-            snapToken: pending.snapToken,
-            paymentUrl: pending.paymentUrl,
-            amount: Number(pending.jumlah),
-          },
+      if (pendingFull) {
+        return res.status(400).json({
+          message: "Masih ada transaksi full payment yang belum selesai",
         });
       }
 
@@ -401,6 +394,148 @@ class PaymentController {
 
       return res.status(500).json({
         message: "Gagal mengambil riwayat pembayaran",
+      });
+    }
+  };
+
+  // PEMBAYARAN FULL 100%
+  createPaymentFull = async (req: AuthRequest, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          message: "User belum login",
+        });
+      }
+
+      const userId = req.user.id;
+      const bookingId = Number(req.params.bookingId);
+
+      if (!Number.isInteger(bookingId) || bookingId <= 0) {
+        return res.status(400).json({
+          message: "ID booking tidak valid",
+        });
+      }
+
+      // Cek booking milik user
+      const [booking] = await db
+        .select()
+        .from(bookingsTable)
+        .where(
+          and(
+            eq(bookingsTable.id, bookingId),
+            eq(bookingsTable.userId, userId)
+          )
+        )
+        .limit(1);
+
+      if (!booking) {
+        return res.status(404).json({
+          message: "Booking tidak ditemukan",
+        });
+      }
+
+      if (!["pending", "confirmed"].includes(booking.status)) {
+        return res.status(400).json({
+          message: "Booking tidak dapat melakukan pembayaran",
+        });
+      }
+
+      // Ambil transaksi sebelumnya
+      const transactions = await db
+        .select()
+        .from(bookingTransactionsTable)
+        .where(eq(bookingTransactionsTable.bookingId, bookingId));
+
+      // Cek apakah sudah ada pembayaran berhasil
+      const alreadyPaid = transactions.some(
+        (item) => item.paymentStatus === "success"
+      );
+
+      if (alreadyPaid) {
+        return res.status(400).json({
+          message: "Booking sudah memiliki pembayaran berhasil",
+        });
+      }
+
+      // Gunakan transaksi full pending yang masih tersedia
+      const pending = transactions.find(
+        (item) =>
+          item.paymentStage === "full" &&
+          item.paymentStatus === "pending" &&
+          item.snapToken
+      );
+
+      if (pending) {
+        return res.status(200).json({
+          message: "Transaksi full payment masih tersedia",
+          data: {
+            orderId: pending.orderId,
+            snapToken: pending.snapToken,
+            paymentUrl: pending.paymentUrl,
+            amount: Number(pending.jumlah),
+          },
+        });
+      }
+
+      // Cegah transaksi DP atau full berjalan bersamaan
+      const otherPending = transactions.some(
+        (item) =>
+          ["dp", "full"].includes(item.paymentStage) &&
+          item.paymentStatus === "pending" &&
+          item.snapToken
+      );
+
+      if (otherPending) {
+        return res.status(400).json({
+          message: "Masih ada transaksi pembayaran yang belum selesai",
+        });
+      }
+
+      const amount = Number(booking.totalPrice);
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return res.status(400).json({
+          message: "Nominal pembayaran tidak valid",
+        });
+      }
+
+      const orderId = `PETOPIA-${bookingId}-FULL-${Date.now()}`;
+
+      const midtransResponse = await snap.createTransaction({
+        transaction_details: {
+          order_id: orderId,
+          gross_amount: amount,
+        },
+      });
+
+      const [payment] = await db
+        .insert(bookingTransactionsTable)
+        .values({
+          bookingId,
+          paymentStage: "full",
+          jumlah: String(amount),
+          orderId,
+          snapToken: midtransResponse.token,
+          paymentUrl: midtransResponse.redirect_url,
+          paymentStatus: "pending",
+        })
+        .returning();
+
+      return res.status(201).json({
+        message: "Transaksi full payment berhasil dibuat",
+        data: {
+          id: payment.id,
+          orderId,
+          amount,
+          snapToken: midtransResponse.token,
+          paymentUrl: midtransResponse.redirect_url,
+        },
+      });
+    } catch (error) {
+      console.error("Create full payment error:", error);
+
+      return res.status(500).json({
+        message: "Gagal membuat pembayaran full",
       });
     }
   };
