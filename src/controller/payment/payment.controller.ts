@@ -539,6 +539,44 @@ class PaymentController {
       });
     }
   };
+
+  // MELIHAT SEMUA TRANSAKSI PEMBAYARAN (ADMIN)
+  viewAllPayments = async (req: AuthRequest, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "User belum login",
+        });
+      }
+
+      // Hanya admin yang boleh melihat seluruh transaksi
+      if (req.user.roleId !== 1) {
+        return res.status(403).json({
+          success: false,
+          message: "Akses hanya untuk admin",
+        });
+      }
+
+      const payments = await db
+        .select()
+        .from(bookingTransactionsTable)
+        .orderBy(desc(bookingTransactionsTable.createdAt));
+
+      return res.status(200).json({
+        success: true,
+        message: "Semua transaksi berhasil ditampilkan",
+        data: payments,
+      });
+    } catch (error) {
+      console.error("View all payments error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Gagal mengambil semua transaksi",
+      });
+    }
+  };
 }
 
 export default new PaymentController();

@@ -188,7 +188,8 @@ class BookingGrooming {
     }
   };
 
-  // VIEW ALL BOOKING 
+  
+  // VIEW ALL BOOKING
   viewAllBooking = async (_req: Request, res: Response) => {
     try {
       const bookings = await db
@@ -197,7 +198,12 @@ class BookingGrooming {
           userId: bookingsTable.userId,
           username: usersTable.username,
           petName: petsTable.name,
+          petType: petsTable.type,
+          petBreed: petsTable.breed,
           serviceName: groomingServicesTable.name,
+          serviceImage: groomingServicesTable.image,
+          serviceDescription: groomingServicesTable.description,
+          serviceTreatments: groomingServicesTable.treatments,
           totalPrice: bookingsTable.totalPrice,
           bookingDate: bookingsTable.bookingDate,
           notes: bookingsTable.notes,
@@ -228,6 +234,7 @@ class BookingGrooming {
       });
     }
   };
+
 
   // CONFIRM BOOKING 
   confirmBooking = async (req: Request, res: Response) => {

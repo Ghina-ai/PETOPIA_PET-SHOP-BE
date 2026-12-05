@@ -16,6 +16,12 @@ router.post("/:bookingId/dp", authenticate, paymentController.createPaymentDP);
 // PEMBAYARAN PELUNASAN
 router.post("/:bookingId/pelunasan", authenticate, paymentController.createPaymentPelunasan);
 
+// MELIHAT SEMUA TRANSAKSI (ADMIN)
+router.get("/admin", authenticate, paymentController.viewAllPayments);
+
+// MELIHAT RIWAYAT PEMBAYARAN USER
+router.get("/:bookingId", authenticate, paymentController.viewPayment);
+
 // MELIHAT RIWAYAT PEMBAYARAN
 router.get("/:bookingId", authenticate, paymentController.viewPayment);
 
