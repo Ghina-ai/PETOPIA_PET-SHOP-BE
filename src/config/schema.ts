@@ -110,7 +110,8 @@ export const bookingsTable = pgTable("bookings", {
   totalPrice: numeric("total_price", { precision: 12, scale: 2 }).notNull(),
   bookingDate: timestamp("booking_date").notNull(),
   notes: text("notes"),
-  status: bookingStatusEnum("status").notNull().default("pending"),
+  employeeNotes: text("employee_notes"),
+  status: bookingStatusEnum("status").notNull().default("pending"),  
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()),
 });
@@ -157,6 +158,8 @@ export const riwayatTransaksiTable = pgTable("riwayat_transaksi", {
   userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
   productDetails: text("product_details").notNull(),
   totalPrice: numeric("total_price", { precision: 12, scale: 2 }).notNull(),
+  orderId: varchar("order_id", { length: 255 }).unique(),
+  snapToken: text("snap_token"),
   transactionId: varchar("transaction_id", { length: 255 }).unique(),
   paymentMethod: varchar("payment_method", { length: 50 }),
   paymentUrl: text("payment_url"),
@@ -165,3 +168,33 @@ export const riwayatTransaksiTable = pgTable("riwayat_transaksi", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
 });
+
+
+export const ordersTable = pgTable("orders", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  totalPrice: numeric("total_price", {precision: 12,scale: 2}).notNull(),
+  orderStatus: varchar("order_status", { length: 30 }).default("pending").notNull(),
+  orderId: varchar("order_id", { length: 255 }).unique(),
+  snapToken: text("snap_token"),
+  paymentUrl: text("payment_url"),
+  transactionId: varchar("transaction_id", { length: 255 }),
+  paymentMethod: varchar("payment_method", { length: 50 }),
+  paymentStatus: paymentStatusEnum("payment_status").default("pending").notNull(),
+  paidAt: timestamp("paid_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().$onUpdate(() => new Date()).notNull(),
+});
+
+export const orderItemsTable = pgTable("order_items", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => ordersTable.id, { onDelete: "cascade" }),
+  productId: integer("product_id").references(() => productsTable.id, { onDelete: "set null" }),
+  productName: varchar("product_name", { length: 255 }).notNull(),
+  productImage: text("product_image"),
+  price: numeric("price", {precision: 12,scale: 2}).notNull(),
+  quantity: integer("quantity").notNull(),
+  subtotal: numeric("subtotal", {precision: 12,scale: 2,}).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+

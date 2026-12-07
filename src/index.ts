@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 
@@ -10,6 +11,7 @@ import bookingRoutes from "./routes/booking/booking.routes";
 import paymentRoutes from "./routes/payment/payment.routes";
 import categoryRoutes from "./routes/category/category.routes";
 import usersRoutes from "./routes/users/users.routes";
+import orderRoutes from "./routes/order/order.routes";
 
 const app = express();
 const PORT = 5000;
@@ -17,6 +19,7 @@ const PORT = 5000;
 app.use(cors());
 app.use(express.json());
 
+// ROUTES
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/products", productRouter);
@@ -26,6 +29,7 @@ app.use("/api/v1/pets", petsRoutes);
 app.use("/api/v1/booking", bookingRoutes);
 app.use("/api/v1/payment", paymentRoutes);
 app.use("/api/v1/categories", categoryRoutes);
+app.use("/api/v1/orders", orderRoutes);
 
 app.get("/", (req, res) => {
   res.send("Hello World");
