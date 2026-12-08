@@ -103,6 +103,7 @@ class BookingGrooming {
           createdAt: bookingsTable.createdAt,
           petName: petsTable.name,
           serviceName: groomingServicesTable.name,
+          serviceImage: groomingServicesTable.image,
         })
         .from(bookingsTable)
         .leftJoin(petsTable, eq(bookingsTable.petId, petsTable.id))
@@ -716,15 +717,16 @@ class BookingGrooming {
       }
 
       const [updatedBooking] = await db
-        .update(bookingsTable)
-        .set({
-          status,
-          ...(status === "completed"
-            ? { employeeNotes: employeeNotes?.trim() || null }
-            : {}),
-        })
-        .where(eq(bookingsTable.id, bookingId))
-        .returning();
+      .update(bookingsTable)
+      .set({
+        status,
+        updatedAt: new Date(),
+        ...(status === "completed"
+          ? { employeeNotes: employeeNotes?.trim() || null }
+          : {}),
+      })
+      .where(eq(bookingsTable.id, bookingId))
+      .returning();
 
       return res.status(200).json({
         message:

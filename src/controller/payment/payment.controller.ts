@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { and, eq, desc, ne, gte, sql, inArray } from "drizzle-orm";
 import snap from "../../config/midtrans";
-import { bookingsTable, bookingTransactionsTable, ordersTable, orderItemsTable, productsTable, riwayatTransaksiTable, petsTable, groomingServicesTable,} from "../../config/schema";
+import { bookingsTable, bookingTransactionsTable, ordersTable, orderItemsTable, productsTable, riwayatTransaksiTable, petsTable, groomingServicesTable, categoriesTable} from "../../config/schema";
 import { AuthRequest } from "../../middleware/auth.middleware";
 import { db } from "../../config/db";
 
@@ -858,7 +858,6 @@ class PaymentController {
         .where(eq(bookingsTable.userId, userId));
 
       const orderIds = orders.map((order) => order.id);
-
       const orderItems = orderIds.length > 0
       ? await db
           .select({
@@ -869,11 +868,17 @@ class PaymentController {
             quantity: orderItemsTable.quantity,
             price: orderItemsTable.price,
             productImage: productsTable.image,
+            description: productsTable.description,
+            categoryName: categoriesTable.name,
           })
           .from(orderItemsTable)
           .leftJoin(
             productsTable,
             eq(orderItemsTable.productId, productsTable.id)
+          )
+          .leftJoin(
+            categoriesTable,
+            eq(productsTable.categoryId, categoriesTable.id)
           )
           .where(inArray(orderItemsTable.orderId, orderIds))
       : [];
