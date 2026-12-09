@@ -23,6 +23,7 @@ app.get("/", (req, res) => {
   res.send("Hello World");
 });
 
+
 app.get("/test-db", async (req, res) => {
   try {
     await db.execute(sql`SELECT 1`);
@@ -31,15 +32,23 @@ app.get("/test-db", async (req, res) => {
       success: true,
       message: "Database connected successfully",
     });
-  } catch (error) {
-    console.error("DATABASE TEST ERROR:", error);
+  } catch (error: any) {
+    console.error("DATABASE ERROR DETAIL:", {
+      message: error.message,
+      causeMessage: error.cause?.message,
+      causeCode: error.cause?.code,
+      stack: error.cause?.stack,
+    });
 
     return res.status(500).json({
       success: false,
       message: "Database connection failed",
+      error: error.cause?.message || error.message,
+      code: error.cause?.code || null,
     });
   }
 });
+
 
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", usersRoutes);
