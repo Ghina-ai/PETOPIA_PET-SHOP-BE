@@ -69,18 +69,28 @@ class PaymentController {
         .from(bookingTransactionsTable)
         .where(eq(bookingTransactionsTable.bookingId, bookingId));
 
-      const dpPaid = transactions.some(
+      const pendingDP = transactions.find(
         (item) =>
           item.paymentStage === "dp" &&
-          item.paymentStatus === "success"
+          item.paymentStatus === "success" &&
+          item.snapToken
       );
 
-      if (dpPaid) {
-        return res.status(400).json({
-          message: "DP sudah dibayar",
+      if (pendingDP) {
+        return res.status(200).json({
+          success: true,
+          message: "Transaksi DP masih tersedia",
+          data: {
+            id: pendingDP.id,
+            orderId: pendingDP.orderId,
+            amount: Number(pendingDP.jumlah),
+            snapToken: pendingDP.snapToken,
+            paymentUrl: pendingDP.paymentUrl,
+          },
         });
       }
 
+  
      const pendingFull = transactions.some(
         (item) =>
           item.paymentStage === "full" &&
@@ -125,7 +135,8 @@ class PaymentController {
         })
         .returning();
 
-      return res.status(201).json({
+        return res.status(201).json({
+        success: true,
         message: "Transaksi DP berhasil dibuat",
         data: {
           id: payment.id,
