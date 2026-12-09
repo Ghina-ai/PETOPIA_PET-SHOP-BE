@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 
@@ -14,12 +13,14 @@ import usersRoutes from "./routes/users/users.routes";
 import orderRoutes from "./routes/order/order.routes";
 
 const app = express();
-const PORT = 5000;
 
 app.use(cors());
 app.use(express.json());
 
-// ROUTES
+app.get("/", (req, res) => {
+  res.send("Hello World");
+});
+
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", usersRoutes);
 app.use("/api/v1/products", productRouter);
@@ -31,10 +32,4 @@ app.use("/api/v1/payment", paymentRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/orders", orderRoutes);
 
-app.get("/", (req, res) => {
-  res.send("Hello World");
-});
-
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+export default app;
