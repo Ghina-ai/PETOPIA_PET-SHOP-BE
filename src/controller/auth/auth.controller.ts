@@ -128,17 +128,19 @@ export class AuthController {
           },
         },
       });
-    } catch (error) {
-      console.error("LOGIN ERROR:", error);
-
-      if (error instanceof Error) {
-        console.error("ERROR MESSAGE:", error.message);
-        console.error("ERROR STACK:", error.stack);
-      }
+    } catch (error: any) {
+      console.error("DATABASE ERROR DETAIL:", {
+        message: error.message,
+        causeMessage: error.cause?.message,
+        causeCode: error.cause?.code,
+        stack: error.cause?.stack,
+      });
 
       return res.status(500).json({
         success: false,
-        message: "Internal server error",
+        message: "Database connection failed",
+        error: error.cause?.message || error.message,
+        code: error.cause?.code || null,
       });
     }
   };
