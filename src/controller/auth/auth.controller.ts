@@ -129,11 +129,16 @@ export class AuthController {
         },
       });
     } catch (error) {
-        console.error("LOGIN ERROR:", error);
+      console.error("LOGIN ERROR:", error);
 
-        return res.status(500).json({
-            success: false,
-            message: "Internal server error",
+      if (error instanceof Error) {
+        console.error("ERROR MESSAGE:", error.message);
+        console.error("ERROR STACK:", error.stack);
+      }
+
+      return res.status(500).json({
+        success: false,
+        message: "Internal server error",
       });
     }
   };

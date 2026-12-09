@@ -11,6 +11,8 @@ import paymentRoutes from "./routes/payment/payment.routes";
 import categoryRoutes from "./routes/category/category.routes";
 import usersRoutes from "./routes/users/users.routes";
 import orderRoutes from "./routes/order/order.routes";
+import { db } from "./config/db";
+import { sql } from "drizzle-orm";
 
 const app = express();
 
@@ -19,6 +21,24 @@ app.use(express.json());
 
 app.get("/", (req, res) => {
   res.send("Hello World");
+});
+
+app.get("/test-db", async (req, res) => {
+  try {
+    await db.execute(sql`SELECT 1`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Database connected successfully",
+    });
+  } catch (error) {
+    console.error("DATABASE TEST ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+    });
+  }
 });
 
 app.use("/api/v1/auth", authRouter);
