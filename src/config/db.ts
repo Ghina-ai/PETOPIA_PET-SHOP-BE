@@ -16,16 +16,20 @@ if (!DATABASE_URL) {
 const caPath = path.resolve(process.cwd(), "certs/ca (7).pem");
 
 console.log("CA FILE CHECK:", {
-  path: caPath,
   exists: fs.existsSync(caPath),
+  path: caPath,
 });
 
 const ca = fs.readFileSync(caPath, "utf8");
 
 console.log(
   "CA PEM CHECK:",
-  ca.startsWith("-----BEGIN CERTIFICATE-----")
+  ca.includes("-----BEGIN CERTIFICATE-----")
 );
+
+console.log("DATABASE SSL MODE:", {
+  sslmode: new URL(DATABASE_URL).searchParams.get("sslmode"),
+});
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
