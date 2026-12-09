@@ -13,9 +13,18 @@ if (!DATABASE_URL) {
   throw new Error("DATABASE_URL belum dikonfigurasi!");
 }
 
-const ca = fs.readFileSync(
-  path.resolve(process.cwd(), "certs/ca (7).pem"),
-  "utf8"
+const caPath = path.resolve(process.cwd(), "certs/ca (7).pem");
+
+console.log("CA FILE CHECK:", {
+  path: caPath,
+  exists: fs.existsSync(caPath),
+});
+
+const ca = fs.readFileSync(caPath, "utf8");
+
+console.log(
+  "CA PEM CHECK:",
+  ca.startsWith("-----BEGIN CERTIFICATE-----")
 );
 
 const pool = new Pool({
