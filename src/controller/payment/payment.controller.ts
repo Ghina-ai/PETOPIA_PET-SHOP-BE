@@ -763,6 +763,7 @@ class PaymentController {
         .returning();
 
       return res.status(201).json({
+        success: true,
         message: "Transaksi full payment berhasil dibuat",
         data: {
           id: payment.id,
