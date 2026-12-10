@@ -192,6 +192,8 @@ class OrderController {
   };
 
   // MELIHAT DAFTAR PESANAN USER
+  
+  // MELIHAT DAFTAR PESANAN USER + CEK STATUS MIDTRANS
   viewOrders = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -201,7 +203,26 @@ class OrderController {
         });
       }
 
-      const orders = await db
+      // Tipe response dari Midtrans
+      type MidtransStatusResponse = {
+        order_id: string;
+        transaction_status: string;
+        fraud_status?: string;
+        gross_amount: string;
+        transaction_id?: string;
+        payment_type?: string;
+      };
+
+      const midtransApi = snap as typeof snap & {
+        transaction: {
+          status: (
+            orderId: string
+          ) => Promise<MidtransStatusResponse>;
+        };
+      };
+
+      // Ambil pesanan milik user
+      let orders = await db
         .select()
         .from(ordersTable)
         .where(eq(ordersTable.userId, req.user.id))
@@ -214,6 +235,76 @@ class OrderController {
           data: [],
         });
       }
+
+      // CEK STATUS PEMBAYARAN KE MIDTRANS
+      for (const order of orders) {
+        if (order.paymentStatus !== "pending" || !order.orderId) {
+          continue;
+        }
+
+        try {
+          const payment = await midtransApi.transaction.status(
+            String(order.orderId)
+          );
+
+          // Pastikan nominal sesuai dengan pesanan
+          if (
+            Number(payment.gross_amount) !==
+            Number(order.totalPrice)
+          ) {
+            continue;
+          }
+
+          let paymentStatus: "pending" |  "success" | "failed" = "pending";
+
+          if (
+            payment.transaction_status === "settlement" ||
+            (payment.transaction_status === "capture" &&
+              payment.fraud_status === "accept")
+          ) {
+            paymentStatus = "success";
+          } else if (
+            payment.transaction_status === "deny" ||
+            payment.transaction_status === "cancel" ||
+            payment.transaction_status === "expire" ||
+            (payment.transaction_status === "capture" &&
+              payment.fraud_status === "deny")
+          ) {
+            paymentStatus = "failed";
+          }
+
+          // Update database jika status berubah
+          if (paymentStatus !== "pending") {
+            await db
+              .update(ordersTable)
+              .set({
+                paymentStatus,
+                ...(paymentStatus === "success"
+                  ? {
+                      orderStatus: "processing",
+                      transactionId: payment.transaction_id ?? null,
+                      paymentMethod: payment.payment_type ?? null,
+                      paidAt: new Date(),
+                    }
+                  : {}),
+                updatedAt: new Date(),
+              })
+              .where(eq(ordersTable.id, order.id));
+          }
+        } catch (midtransError) {
+          console.error(
+            `Gagal cek status Midtrans order ${order.orderId}:`,
+            midtransError
+          );
+        }
+      }
+
+      // Ambil ulang pesanan setelah update
+      orders = await db
+        .select()
+        .from(ordersTable)
+        .where(eq(ordersTable.userId, req.user.id))
+        .orderBy(desc(ordersTable.createdAt));
 
       const orderIds = orders.map((order) => order.id);
 
@@ -243,6 +334,7 @@ class OrderController {
       });
     }
   };
+
 }
 
 export default new OrderController();
