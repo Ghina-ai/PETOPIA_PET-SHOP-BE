@@ -10,6 +10,7 @@ type MidtransSnapResponse = {
   transaction_status: string;
   fraud_status?: string;
   gross_amount: string;
+  status_code?: string;
   transaction_id?: string;
   payment_type?: string;
 };
@@ -18,6 +19,10 @@ type MidtransSnapWithTransaction = typeof snap & {
   transaction: {
     notification: (
       payload: unknown
+    ) => Promise<MidtransSnapResponse>;
+
+    status: (
+      orderId: string
     ) => Promise<MidtransSnapResponse>;
   };
 };
@@ -94,7 +99,7 @@ class PaymentController {
      const pendingFull = transactions.some(
         (item) =>
           item.paymentStage === "full" &&
-          item.paymentStatus === "pending" &&
+          item.paymentStatus === "success" &&
           item.snapToken
       );
 
@@ -574,6 +579,8 @@ class PaymentController {
   };
  
   // MELIHAT RIWAYAT PEMBAYARAN
+  
+  // MELIHAT RIWAYAT PEMBAYARAN
   viewPayment = async (req: AuthRequest, res: Response) => {
     try {
       if (!req.user) {
@@ -594,7 +601,6 @@ class PaymentController {
         });
       }
 
-      // Cari booking berdasarkan ID
       const [booking] = await db
         .select()
         .from(bookingsTable)
@@ -608,8 +614,6 @@ class PaymentController {
         });
       }
 
-      // User biasa hanya boleh melihat pembayaran miliknya.
-      // Admin (roleId 1) boleh melihat semua pembayaran.
       if (roleId !== 1 && booking.userId !== userId) {
         return res.status(403).json({
           success: false,
@@ -623,11 +627,99 @@ class PaymentController {
         .where(eq(bookingTransactionsTable.bookingId, bookingId))
         .orderBy(desc(bookingTransactionsTable.createdAt));
 
+      const midtransApi = snap as MidtransSnapWithTransaction;
+
+      // CEK STATUS TRANSAKSI PENDING LANGSUNG KE MIDTRANS
+      for (const payment of payments) {
+        if (payment.paymentStatus !== "pending") {
+          continue;
+        }
+
+        try {
+          const statusResponse =
+            await midtransApi.transaction.status(String(payment.orderId));
+
+          // VALIDASI NOMINAL
+          if (
+            Number(statusResponse.gross_amount) !==
+            Number(payment.jumlah)
+          ) {
+            console.error(
+              "Nominal pembayaran tidak sesuai:",
+              payment.orderId
+            );
+            continue;
+          }
+
+          const transactionStatus =
+            statusResponse.transaction_status;
+
+          let paymentStatus: "pending" | "success" | "failed" =
+            "pending";
+
+          if (
+            transactionStatus === "settlement" ||
+            (
+              transactionStatus === "capture" &&
+              statusResponse.fraud_status === "accept"
+            )
+          ) {
+            paymentStatus = "success";
+          } else if (
+            ["deny", "cancel", "expire"].includes(transactionStatus) ||
+            (
+              transactionStatus === "capture" &&
+              statusResponse.fraud_status === "deny"
+            )
+          ) {
+            paymentStatus = "failed";
+          }
+
+          await db
+            .update(bookingTransactionsTable)
+            .set({
+              transactionId:
+                statusResponse.transaction_id ??
+                payment.transactionId,
+
+              paymentMethod:
+                statusResponse.payment_type ??
+                payment.paymentMethod,
+
+              paymentStatus,
+
+              paidAt:
+                paymentStatus === "success"
+                  ? new Date()
+                  : payment.paidAt,
+
+              updatedAt: new Date(),
+            })
+            .where(
+              eq(bookingTransactionsTable.id, payment.id)
+            );
+
+        } catch (midtransError) {
+          console.error(
+            `Gagal mengecek status ${payment.orderId}:`,
+            midtransError
+          );
+        }
+      }
+
+      // AMBIL ULANG DATA SETELAH STATUS DIPERBARUI
+      const updatedPayments = await db
+        .select()
+        .from(bookingTransactionsTable)
+        .where(eq(bookingTransactionsTable.bookingId, bookingId))
+        .orderBy(desc(bookingTransactionsTable.createdAt));
+
       return res.status(200).json({
         success: true,
         message: "Riwayat pembayaran berhasil diambil",
-        data: payments,
+        data: updatedPayments,
       });
+
     } catch (error) {
       console.error("View payment error:", error);
 
@@ -637,6 +729,7 @@ class PaymentController {
       });
     }
   };
+
 
   // PEMBAYARAN FULL 100%
   createPaymentFull = async (req: AuthRequest, res: Response) => {
@@ -701,7 +794,7 @@ class PaymentController {
       const pending = transactions.find(
         (item) =>
           item.paymentStage === "full" &&
-          item.paymentStatus === "pending" &&
+          item.paymentStatus === "success" &&
           item.snapToken
       );
 
