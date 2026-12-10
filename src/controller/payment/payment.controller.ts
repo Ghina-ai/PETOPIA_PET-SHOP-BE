@@ -706,7 +706,8 @@ class PaymentController {
       );
 
       if (pending) {
-        return res.status(200).json({
+      return res.status(200).json({
+        success: true,
           message: "Transaksi full payment masih tersedia",
           data: {
             orderId: pending.orderId,
