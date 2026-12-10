@@ -72,7 +72,7 @@ class PaymentController {
       const pendingDP = transactions.find(
         (item) =>
           item.paymentStage === "dp" &&
-          item.paymentStatus === "success" &&
+          item.paymentStatus === "pending" &&
           item.snapToken
       );
 
